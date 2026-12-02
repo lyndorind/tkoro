@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from telemetry_lab8 import router as telemetry_router
 
 from db_api import init_db
 from db_api import router as db_router
@@ -17,7 +18,7 @@ app = FastAPI(
 )
 
 app.include_router(db_router)
-
+app.include_router(telemetry_router)
 
 @app.get("/")
 def root():

@@ -1,12 +1,54 @@
 name: lab8-telemetry
 
 services:
-  app:
-    build: .
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: lab7
+      POSTGRES_DB: lab7
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+
+    secrets:
+      - db_password
+
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lab7 -d lab7"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  api:
+    build:
+      context: .
+
     image: lab8-fastapi:local
+    restart: unless-stopped
+
+    command:
+      - opentelemetry-instrument
+      - uvicorn
+      - main:app
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8000"
+
     ports:
       - "127.0.0.1:8000:8000"
+
     environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: lab7
+      DB_USER: lab7
+      DB_PASSWORD_FILE: /run/secrets/db_password
+
       OTEL_SERVICE_NAME: lab8-fastapi
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
       OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
@@ -16,66 +58,101 @@ services:
       OTEL_METRIC_EXPORT_INTERVAL: "10000"
       OTEL_PYTHON_LOG_AUTO_INSTRUMENTATION: "true"
       OTEL_PYTHON_LOG_CORRELATION: "true"
+
+    secrets:
+      - db_password
+
     depends_on:
-      - otel-collector
+      db:
+        condition: service_healthy
+      otel-collector:
+        condition: service_started
 
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.166.0
-    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+
+    command:
+      - "--config=/etc/otelcol-contrib/config.yaml"
+
     volumes:
       - ./observability/collector.yaml:/etc/otelcol-contrib/config.yaml:ro
+
     ports:
       - "127.0.0.1:8889:8889"
+
     depends_on:
       - loki
       - tempo
 
   loki:
     image: grafana/loki:3.5.0
-    command: ["-config.file=/etc/loki/config.yaml"]
+
+    command:
+      - "-config.file=/etc/loki/config.yaml"
+
     volumes:
       - ./observability/loki.yaml:/etc/loki/config.yaml:ro
       - loki-data:/loki
+
     ports:
       - "127.0.0.1:3100:3100"
 
   tempo:
     image: grafana/tempo:2.7.1
-    command: ["-config.file=/etc/tempo.yaml"]
+
+    command:
+      - "-config.file=/etc/tempo.yaml"
+
     volumes:
       - ./observability/tempo.yaml:/etc/tempo.yaml:ro
       - tempo-data:/var/tempo
+
     ports:
       - "127.0.0.1:3200:3200"
 
   prometheus:
     image: prom/prometheus:v3.2.1
-    command: ["--config.file=/etc/prometheus/prometheus.yaml", "--storage.tsdb.path=/prometheus"]
+
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yaml"
+      - "--storage.tsdb.path=/prometheus"
+
     volumes:
       - ./observability/prometheus.yaml:/etc/prometheus/prometheus.yaml:ro
       - prometheus-data:/prometheus
+
     ports:
       - "127.0.0.1:9090:9090"
+
     depends_on:
       - otel-collector
 
   grafana:
     image: grafana/grafana:12.0.0
+
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD:?Set the password in .env.lab8}
+
     volumes:
       - grafana-data:/var/lib/grafana
       - ./observability/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+
     ports:
       - "127.0.0.1:3000:3000"
+
     depends_on:
       - prometheus
       - loki
       - tempo
 
 volumes:
+  pgdata:
   grafana-data:
   loki-data:
   tempo-data:
   prometheus-data:
+
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt

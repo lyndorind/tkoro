@@ -1,0 +1,88 @@
+resource "grafana_rule_group" "rule_group_63a9dbe1d2ae6f5a" {
+  org_id           = 1
+  name             = "lab8-evaluation"
+  folder_uid       = "ag63098bvh5a8e"
+  interval_seconds = 60
+
+  rule {
+    name      = "Lab8 High Request Count"
+    condition = "C"
+
+    data {
+      ref_id = "A"
+
+      relative_time_range {
+        from = 600
+        to   = 0
+      }
+
+      datasource_uid = "lab8-prometheus"
+      model          = "{\"editorMode\":\"code\",\"expr\":\"sum(increase(lab8_demo_requests_total[5m]))\",\"instant\":true,\"intervalMs\":1000,\"legendFormat\":\"__auto\",\"maxDataPoints\":43200,\"range\":false,\"refId\":\"A\"}"
+    }
+    data {
+      ref_id = "C"
+
+      relative_time_range {
+        from = 0
+        to   = 0
+      }
+
+      datasource_uid = "__expr__"
+      model          = "{\"conditions\":[{\"evaluator\":{\"params\":[10],\"type\":\"gt\"},\"operator\":{\"type\":\"and\"},\"query\":{\"params\":[\"C\"]},\"reducer\":{\"params\":[],\"type\":\"last\"},\"type\":\"query\"}],\"datasource\":{\"type\":\"__expr__\",\"uid\":\"__expr__\"},\"expression\":\"A\",\"intervalMs\":1000,\"maxDataPoints\":43200,\"refId\":\"C\",\"type\":\"threshold\"}"
+    }
+
+    no_data_state  = "NoData"
+    exec_err_state = "Error"
+    annotations = {
+      description = "The number of demonstration requests to the FastAPI service exceeded 10 requests within 5 minutes."
+      summary     = "High number of FastAPI requests detected"
+    }
+    is_paused = false
+
+    notification_settings {
+      contact_point = "grafana-default-email"
+      group_by      = null
+      mute_timings  = null
+    }
+  }
+  rule {
+    name      = "lab8-alerts"
+    condition = "C"
+
+    data {
+      ref_id = "A"
+
+      relative_time_range {
+        from = 600
+        to   = 0
+      }
+
+      datasource_uid = "lab8-prometheus"
+      model          = "{\"instant\":true,\"refId\":\"A\"}"
+    }
+    data {
+      ref_id = "C"
+
+      relative_time_range {
+        from = 0
+        to   = 0
+      }
+
+      datasource_uid = "__expr__"
+      model          = "{\"conditions\":[{\"evaluator\":{\"params\":[10],\"type\":\"gt\"},\"operator\":{\"type\":\"and\"},\"query\":{\"params\":[\"C\"]},\"reducer\":{\"params\":[],\"type\":\"last\"},\"type\":\"query\"}],\"datasource\":{\"type\":\"__expr__\",\"uid\":\"__expr__\"},\"expression\":\"A\",\"refId\":\"C\",\"type\":\"threshold\"}"
+    }
+
+    no_data_state  = "NoData"
+    exec_err_state = "Error"
+    for            = "1m"
+    annotations    = {}
+    labels         = {}
+    is_paused      = false
+
+    notification_settings {
+      contact_point = "grafana-default-email"
+      group_by      = null
+      mute_timings  = null
+    }
+  }
+}

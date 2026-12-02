@@ -14,6 +14,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY main.py ./
+COPY telemetry_lab8.py ./
 COPY db_api.py ./
 COPY src/ ./src/
 

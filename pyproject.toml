@@ -9,6 +9,11 @@ authors = [
 requires-python = ">=3.10"
 dependencies = [
     "fastapi>=0.143.0",
+    "opentelemetry-distro>=0.66b3",
+    "opentelemetry-exporter-otlp>=1.45.3",
+    "opentelemetry-instrumentation-fastapi>=0.66b3",
+    "opentelemetry-instrumentation-logging>=0.66b3",
+    "opentelemetry-instrumentation-psycopg>=0.66b3",
     "psycopg[binary]>=3.3.0,<4",
     "uvicorn>=0.54.0",
 ]

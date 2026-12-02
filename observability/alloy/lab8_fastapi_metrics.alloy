@@ -1,0 +1,25 @@
+prometheus.scrape "lab8_collector" {
+  targets = [
+    {
+      "__address__" = "127.0.0.1:8889",
+    },
+  ]
+
+  job_name = "otel-collector"
+  scrape_interval = "10s"
+
+  forward_to = [
+    prometheus.remote_write.lab8_cloud.receiver,
+  ]
+}
+
+prometheus.remote_write "lab8_cloud" {
+  endpoint {
+    url = "https://prometheus-prod-72-prod-eu-west-4.grafana.net/api/prom/push"
+
+    basic_auth {
+      username = "3822487"
+      password = sys.env("GCLOUD_RW_API_KEY")
+    }
+  }
+}

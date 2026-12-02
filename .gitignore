@@ -5,3 +5,6 @@ __pycache__/
 .env
 .idea/
 secrets/
+# Lab 8 environment secrets
+.env.lab8
+!.env.lab8.example

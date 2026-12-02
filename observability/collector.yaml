@@ -12,24 +12,31 @@ processors:
 exporters:
   otlphttp/loki:
     endpoint: http://loki:3100/otlp
+
   otlp/tempo:
     endpoint: tempo:4317
     tls:
       insecure: true
+
   prometheus:
     endpoint: 0.0.0.0:8889
+
+  otlphttp/alloy:
+    endpoint: http://host.docker.internal:4318
 
 service:
   pipelines:
     logs:
       receivers: [otlp]
       processors: [batch]
-      exporters: [otlphttp/loki]
+      exporters: [otlphttp/loki, otlphttp/alloy]
+
     metrics:
       receivers: [otlp]
       processors: [batch]
       exporters: [prometheus]
+
     traces:
       receivers: [otlp]
       processors: [batch]
-      exporters: [otlp/tempo]
+      exporters: [otlp/tempo, otlphttp/alloy]
